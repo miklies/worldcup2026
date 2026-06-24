@@ -109,7 +109,6 @@
   .ko-team { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--text); }
   .ko-team.r { justify-content: flex-end; }
   .ko-vs { font-family: 'Bebas Neue',sans-serif; font-size: 13px; color: var(--text-muted); min-width: 22px; text-align: center; }
-  .ko-score { font-family: 'Bebas Neue',sans-serif; font-size: 18px; color: #5aaa5a; letter-spacing: 0.05em; }
   .ko-meta { text-align: right; min-width: 120px; }
   .ko-date { font-size: 12px; color: var(--accent); font-weight: 500; }
   .ko-venue { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
@@ -174,7 +173,7 @@
     <div id="qf-content"><div class="loading"><div class="spinner"></div>불러오는 중...</div></div>
   </div>
   <div id="section-sf" class="section">
-    <div class="stage-hd"><div class="stage-title">4강 세미파이널</div><div class="stage-desc">7월 14일 – 7월 15일</div></div>
+    <div class="stage-hd"><div class="stage-title">4강 세미파이널</div><div class="stage-date">7월 14일 – 7월 15일</div></div>
     <div id="sf-content"><div class="loading"><div class="spinner"></div>불러오는 중...</div></div>
   </div>
   <div id="section-final" class="section">
@@ -193,10 +192,18 @@
 </main>
 
 <script>
+// ── CONFIG ─────────────────────────────────────────────────
 const TOKEN = '0ce8966e09174cf7ad2dd7c854592d04';
-const BASE  = 'https://api.football-data.org/v4';
-const HDR   = { 'X-Auth-Token': TOKEN };
+const FD_BASE = 'https://api.football-data.org/v4';
 
+// CORS 프록시 — 1순위부터 순서대로 시도
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://thingproxy.freeboard.io/fetch/${url}`,
+];
+
+// ── FLAGS ───────────────────────────────────────────────────
 const FLAGS = {
   'Mexico':'🇲🇽','Korea Republic':'🇰🇷','Czechia':'🇨🇿','Czech Republic':'🇨🇿','South Africa':'🇿🇦',
   'Canada':'🇨🇦','Switzerland':'🇨🇭','Bosnia and Herzegovina':'🇧🇦','Qatar':'🇶🇦',
@@ -220,7 +227,6 @@ function flag(n) {
   return '🏴';
 }
 function isKor(n) { return !!(n && n.toLowerCase().includes('korea')); }
-
 function kstFull(utc) {
   try { return new Date(utc).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short'}); }
   catch(e){ return utc||''; }
@@ -231,10 +237,9 @@ function kstTime(utc) {
 }
 function isToday(utc) {
   if (!utc) return false;
-  const offset = 9*3600000;
-  const a = new Date(new Date(utc).getTime()+offset).toISOString().slice(0,10);
-  const b = new Date(Date.now()+offset).toISOString().slice(0,10);
-  return a === b;
+  const off = 9*3600000;
+  return new Date(new Date(utc).getTime()+off).toISOString().slice(0,10) ===
+         new Date(Date.now()+off).toISOString().slice(0,10);
 }
 function getScore(m) {
   const ft = m.score?.fullTime;
@@ -242,13 +247,44 @@ function getScore(m) {
   return ['—','—'];
 }
 function rcls(m) {
-  if (m.status === 'SCHEDULED' || m.status === 'TIMED') return 'ru';
+  if (m.status==='SCHEDULED'||m.status==='TIMED') return 'ru';
   const [h,a] = getScore(m);
   if (h==='—') return 'ru';
-  return h===a ? 'rd' : 'rw';
+  return h===a?'rd':'rw';
 }
 
-// ── STANDINGS ──────────────────────────────────────────────
+// ── PROXY FETCH ─────────────────────────────────────────────
+// football-data.org는 X-Auth-Token 헤더가 필요한데,
+// 프록시를 쓸 때는 헤더를 직접 못 넘기는 경우가 있어서
+// URL 파라미터 방식도 함께 시도
+async function proxyFetch(endpoint) {
+  const targetUrl = `${FD_BASE}${endpoint}`;
+
+  for (let i = 0; i < PROXIES.length; i++) {
+    const proxyUrl = PROXIES[i](targetUrl);
+    try {
+      // 먼저 헤더 포함 시도
+      let res = await fetch(proxyUrl, {
+        headers: { 'X-Auth-Token': TOKEN }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && !data.message) return data;
+      }
+      // 헤더 없이 재시도 (일부 프록시는 헤더 포워딩 안 함)
+      res = await fetch(proxyUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && !data.message) return data;
+      }
+    } catch(e) {
+      console.warn(`프록시 ${i+1} 실패:`, e.message);
+    }
+  }
+  throw new Error('모든 프록시 실패');
+}
+
+// ── RENDER STANDINGS ────────────────────────────────────────
 function renderStandings(data) {
   const groups = {};
   for (const sg of (data.standings||[])) {
@@ -265,8 +301,7 @@ function renderStandings(data) {
         <tbody>`;
     groups[g].forEach((row,i) => {
       const nm = row.team?.name||'미정';
-      const adv = i<2;
-      const kor = isKor(nm);
+      const adv = i<2, kor = isKor(nm);
       const gd = (row.goalsFor||0)-(row.goalsAgainst||0);
       html += `<tr class="${i===1?'adv':''} ${kor?'kor':''}">
         <td class="tc"><div class="tc-inner">
@@ -284,14 +319,14 @@ function renderStandings(data) {
   document.getElementById('standings-content').innerHTML = html;
 }
 
-// ── MATCHES ────────────────────────────────────────────────
+// ── RENDER MATCHES ──────────────────────────────────────────
 const STAGE_KO = {
   'GROUP_STAGE':'조별 예선','ROUND_OF_32':'32강','LAST_16':'16강',
   'QUARTER_FINALS':'8강','SEMI_FINALS':'4강','THIRD_PLACE':'3위 결정전','FINAL':'결승'
 };
 
 function renderMatches(matches, cid, stageKey) {
-  const filtered = matches.filter(m => (m.stage||'').toUpperCase().includes(stageKey.toUpperCase()));
+  const filtered = matches.filter(m=>(m.stage||'').toUpperCase().includes(stageKey.toUpperCase()));
   if (!filtered.length) {
     document.getElementById(cid).innerHTML =
       '<div style="padding:40px;text-align:center;color:var(--text-muted);font-size:13px;">대진이 확정되면 자동으로 표시됩니다</div>';
@@ -299,24 +334,21 @@ function renderMatches(matches, cid, stageKey) {
   }
   const byDate = {};
   for (const m of filtered) {
-    const k = (m.utcDate||'x').slice(0,10);
+    const k=(m.utcDate||'x').slice(0,10);
     (byDate[k]=byDate[k]||[]).push(m);
   }
   let html = '';
   for (const dk of Object.keys(byDate).sort()) {
-    const ms = byDate[dk];
-    const tod = isToday(ms[0].utcDate);
+    const ms = byDate[dk], tod = isToday(ms[0].utcDate);
     html += `<div class="day-block"><div class="day-hd">
       <span class="day-date">${kstFull(ms[0].utcDate)}</span>
       <span class="day-label">${STAGE_KO[ms[0].stage]||ms[0].stage||''}</span>
       ${tod?'<span class="today-badge">오늘</span>':''}
     </div>`;
     for (const m of ms) {
-      const hn = m.homeTeam?.name||'미정', an = m.awayTeam?.name||'미정';
-      const grp = (m.group||'').replace(/GROUP[_ ]/,'');
-      const [hs,as] = getScore(m);
-      const kor = isKor(hn)||isKor(an);
-      const fin = m.status==='FINISHED';
+      const hn=m.homeTeam?.name||'미정', an=m.awayTeam?.name||'미정';
+      const grp=(m.group||'').replace(/GROUP[_ ]/,'');
+      const [hs,as]=getScore(m), kor=isKor(hn)||isKor(an), fin=m.status==='FINISHED';
       html += `<div class="match ${rcls(m)} ${kor?'kor-m':''} ${tod?'today-m':''}">
         <div class="grp-badge">${grp}</div>
         <div class="team h"><span class="tn">${isKor(hn)?'대한민국':hn}</span><span class="fl">${flag(hn)}</span></div>
@@ -333,7 +365,7 @@ function renderMatches(matches, cid, stageKey) {
   document.getElementById(cid).innerHTML = html;
 }
 
-// ── FETCH ──────────────────────────────────────────────────
+// ── MAIN ────────────────────────────────────────────────────
 function errHtml(msg) {
   return `<div class="error-box">⚠️ ${msg}<br><button class="retry-btn" onclick="loadData()">다시 시도</button></div>`;
 }
@@ -341,39 +373,35 @@ function errHtml(msg) {
 async function loadData() {
   document.getElementById('update-time').textContent = '업데이트 중...';
   try {
-    const [sRes, mRes] = await Promise.all([
-      fetch(`${BASE}/competitions/WC/standings`, { headers: HDR }),
-      fetch(`${BASE}/competitions/WC/matches`,   { headers: HDR }),
+    const [sData, mData] = await Promise.all([
+      proxyFetch('/competitions/WC/standings'),
+      proxyFetch('/competitions/WC/matches'),
     ]);
-    if (!sRes.ok) throw new Error(`순위 API 오류 (${sRes.status})`);
-    if (!mRes.ok) throw new Error(`경기 API 오류 (${mRes.status})`);
-
-    const [sData, mData] = await Promise.all([sRes.json(), mRes.json()]);
     const matches = mData.matches||[];
 
     renderStandings(sData);
-    renderMatches(matches, 'matches-content', 'GROUP_STAGE');
-    renderMatches(matches, 'r32-content',     'ROUND_OF_32');
-    renderMatches(matches, 'r16-content',     'LAST_16');
-    renderMatches(matches, 'qf-content',      'QUARTER_FINALS');
-    renderMatches(matches, 'sf-content',      'SEMI_FINALS');
-    renderMatches(matches, 'final-content',   'FINAL');
+    renderMatches(matches,'matches-content','GROUP_STAGE');
+    renderMatches(matches,'r32-content','ROUND_OF_32');
+    renderMatches(matches,'r16-content','LAST_16');
+    renderMatches(matches,'qf-content','QUARTER_FINALS');
+    renderMatches(matches,'sf-content','SEMI_FINALS');
+    renderMatches(matches,'final-content','FINAL');
 
     const now = new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
     document.getElementById('update-time').textContent = `마지막 업데이트: ${now} KST`;
   } catch(err) {
     console.error(err);
     ['standings-content','matches-content','r32-content','r16-content','qf-content','sf-content','final-content']
-      .forEach(id => { const el=document.getElementById(id); if(el) el.innerHTML=errHtml(err.message); });
+      .forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=errHtml(err.message); });
     document.getElementById('update-time').textContent = '업데이트 실패';
   }
 }
 
-function showSection(id, btn) {
+function showSection(id,btn) {
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('visible'));
   document.querySelectorAll('.stage-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('section-'+id).classList.add('visible');
-  if (btn) btn.classList.add('active');
+  if(btn) btn.classList.add('active');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
