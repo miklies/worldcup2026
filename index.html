@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIFA 월드컵 2026 일정</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --text-muted: #666;
+    --text-dim: #999;
+    --accent: #c8a84b;
+    --accent-dim: rgba(200, 168, 75, 0.15);
+    --ko: #c0392b;
+    --today: rgba(200, 168, 75, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  header {
+    padding: 48px 24px 32px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: 'FIFA WORLD CUP 2026';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 14vw, 180px);
+    color: rgba(255,255,255,0.025);
+    white-space: nowrap;
+    pointer-events: none;
+    letter-spacing: 0.05em;
+  }
+
+  .header-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 8vw, 80px);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    position: relative;
+  }
+
+  .header-sub {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .header-stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .sep { width: 1px; height: 20px; background: var(--border); }
+
+  /* Last updated badge */
+  .last-updated {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    background: #5aaa5a;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Nav */
+  .stage-nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+  }
+
+  .stage-nav::-webkit-scrollbar { display: none; }
+
+  .stage-btn {
+    flex-shrink: 0;
+    padding: 14px 20px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .stage-btn:hover { color: var(--text); }
+  .stage-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .stage-date { font-size: 9px; opacity: 0.7; letter-spacing: 0.08em; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 0 16px 80px; }
+
+  .section { display: none; }
+  .section.visible { display: block; }
+
+  /* Loading */
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .loading-spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: #e07070;
+    font-size: 13px;
+    background: rgba(192,57,43,0.08);
+    border: 1px solid rgba(192,57,43,0.2);
+    margin-top: 24px;
+  }
+
+  /* Standings */
+  .standings-note {
+    display: flex;
+    gap: 16px;
+    padding: 14px 0 4px;
+    flex-wrap: wrap;
+  }
+
+  .sn-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .sn-dot { width: 8px; height: 8px; flex-shrink: 0; }
+
+  .standings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .standings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .standings-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .group-letter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .group-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.12em; }
+
+  .standings-table { width: 100%; border-collapse: collapse; }
+
+  .standings-table th {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 6px 8px;
+    text-align: center;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .standings-table th.team-col { text-align: left; padding-left: 14px; }
+
+  .standings-table td {
+    padding: 8px 8px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .standings-table tr:last-child td { border-bottom: none; }
+
+  .team-cell {
+    text-align: left !important;
+    padding-left: 14px !important;
+  }
+
+  .team-cell-inner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .st-rank { font-size: 10px; color: var(--text-muted); width: 14px; flex-shrink: 0; }
+  .st-rank.qualify { color: #5aaa5a; font-weight: 700; }
+  .st-team-name { font-size: 12px; color: var(--text); font-weight: 500; white-space: nowrap; }
+  .st-pts { font-weight: 700 !important; color: var(--text) !important; font-size: 13px !important; }
+
+  .standings-table tr.korea-row td { background: rgba(192,57,43,0.08); }
+  .standings-table tr.korea-row .st-team-name { color: #e07070; }
+  .standings-table tr.advance-border td { border-bottom: 1px solid rgba(90,170,90,0.35) !important; }
+
+  /* Matches */
+  .day-block { margin-top: 32px; }
+
+  .day-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .day-date { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.05em; }
+  .day-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.15em; }
+
+  .today-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 3px 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .match {
+    display: grid;
+    grid-template-columns: 48px 1fr auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+    transition: border-color 0.15s;
+  }
+
+  .match:hover { border-color: #3a3a3a; }
+  .match.today-match { background: var(--today); border-color: rgba(200,168,75,0.2); }
+  .match.korea-match { border-left: 3px solid var(--ko); }
+
+  .group-badge { font-family: 'Bebas Neue', sans-serif; font-size: 13px; color: var(--text-muted); letter-spacing: 0.1em; text-align: center; }
+
+  .team { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+  .team.home { justify-content: flex-end; }
+  .flag { font-size: 18px; line-height: 1; }
+  .team-name { color: var(--text); white-space: nowrap; font-size: 13px; }
+
+  .score-block { display: flex; align-items: center; gap: 6px; justify-content: center; min-width: 70px; }
+  .score { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.1em; min-width: 16px; text-align: center; }
+  .score-sep { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: var(--text-muted); margin: 0 2px; }
+
+  .result-win .score { color: #5aaa5a; }
+  .result-draw .score { color: #7aaacc; }
+  .result-upcoming .score { color: var(--text-muted); }
+
+  .match-meta { min-width: 90px; text-align: right; }
+  .match-time { font-size: 11px; color: var(--text-muted); }
+  .venue-name { font-size: 10px; color: var(--text-dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+
+  .note {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 8px 14px;
+    background: var(--surface2);
+    border-left: 2px solid var(--accent);
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+
+  .legend { display: flex; gap: 16px; padding: 14px 0; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .legend-dot { width: 8px; height: 8px; }
+
+  /* Knockout */
+  .stage-header { padding: 40px 0 4px; }
+  .stage-title { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 0.04em; line-height: 1; }
+  .stage-desc { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.7; }
+
+  .ko-match {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    transition: border-color 0.15s;
+  }
+
+  .ko-match:hover { border-color: #3a3a3a; }
+  .ko-match.final-match { border-color: var(--accent); background: rgba(200,168,75,0.05); }
+
+  .ko-team { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text); }
+  .ko-team.right { justify-content: flex-end; }
+  .ko-vs { font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--text-muted); letter-spacing: 0.1em; min-width: 24px; text-align: center; }
+  .ko-meta { text-align: right; min-width: 130px; }
+  .ko-date { font-size: 12px; color: var(--accent); font-weight: 500; }
+  .ko-venue { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  @media (max-width: 600px) {
+    .match { grid-template-columns: 36px 1fr 60px 1fr; grid-template-rows: auto auto; }
+    .match-meta { grid-column: 1 / -1; text-align: center; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; }
+    .venue-name { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-eyebrow">USA · Canada · Mexico</div>
+  <h1>FIFA 월드컵 2026</h1>
+  <div class="header-sub">
+    <div><span class="header-stat-num">48</span> <span class="header-stat-label">팀</span></div>
+    <div class="sep"></div>
+    <div><span class="header-stat-num">104</span> <span class="header-stat-label">경기</span></div>
+    <div class="sep"></div>
+    <div><span class="header-stat-num">6/11</span> <span class="header-stat-label">개막</span></div>
+    <div class="sep"></div>
+    <div><span class="header-stat-num">7/19</span> <span class="header-stat-label">결승</span></div>
+  </div>
+  <div class="last-updated">
+    <div class="live-dot"></div>
+    <span id="update-time">데이터 불러오는 중...</span>
+  </div>
+</header>
+
+<nav class="stage-nav">
+  <button class="stage-btn active" onclick="showSection('standings', this)">조별 순위 <span class="stage-date">자동 업데이트</span></button>
+  <button class="stage-btn" onclick="showSection('group', this)">경기 결과 <span class="stage-date">6/11–6/27</span></button>
+  <button class="stage-btn" onclick="showSection('r32', this)">32강 <span class="stage-date">6/28–7/3</span></button>
+  <button class="stage-btn" onclick="showSection('r16', this)">16강 <span class="stage-date">7/4–7/7</span></button>
+  <button class="stage-btn" onclick="showSection('qf', this)">8강 <span class="stage-date">7/9–7/11</span></button>
+  <button class="stage-btn" onclick="showSection('sf', this)">4강 <span class="stage-date">7/14–7/15</span></button>
+  <button class="stage-btn" onclick="showSection('final', this)">결승 <span class="stage-date">7/19</span></button>
+</nav>
+
+<main>
+
+<!-- ===== STANDINGS (dynamic) ===== -->
+<div id="section-standings" class="section visible">
+  <div class="standings-note">
+    <div class="sn-item"><div class="sn-dot" style="background:#5aaa5a;"></div>32강 진출권 (각 조 1·2위 + 최상위 3위팀 8개)</div>
+    <div class="sn-item"><div class="sn-dot" style="background:#c0392b; width:3px; height:14px;"></div>대한민국</div>
+  </div>
+  <div id="standings-content">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      football-data.org에서 최신 순위 불러오는 중...
+    </div>
+  </div>
+</div>
+
+<!-- ===== GROUP STAGE (dynamic) ===== -->
+<div id="section-group" class="section">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#5aaa5a;"></div>승리</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7aaacc;"></div>무승부</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#555;"></div>예정</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#c0392b; width:3px; height:14px;"></div>대한민국 경기</div>
+  </div>
+  <div id="matches-content">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      경기 결과 불러오는 중...
+    </div>
+  </div>
+</div>
+
+<!-- ===== ROUND OF 32 ===== -->
+<div id="section-r32" class="section">
+  <div class="stage-header">
+    <div class="stage-title">32강 토너먼트</div>
+    <div class="stage-desc">사상 최초로 도입된 32강 라운드 · 6월 28일 – 7월 3일<br>모든 경기 단판 승부 · 90분 후 동점 시 연장, 그래도 동점 시 승부차기</div>
+  </div>
+  <div id="r32-content">
+    <div class="loading"><div class="loading-spinner"></div>불러오는 중...</div>
+  </div>
+</div>
+
+<!-- ===== ROUND OF 16 ===== -->
+<div id="section-r16" class="section">
+  <div class="stage-header">
+    <div class="stage-title">16강 토너먼트</div>
+    <div class="stage-desc">7월 4일 – 7월 7일</div>
+  </div>
+  <div id="r16-content">
+    <div class="loading"><div class="loading-spinner"></div>불러오는 중...</div>
+  </div>
+</div>
+
+<!-- ===== QF ===== -->
+<div id="section-qf" class="section">
+  <div class="stage-header">
+    <div class="stage-title">8강 쿼터파이널</div>
+    <div class="stage-desc">7월 9일 – 7월 11일 · 모든 경기 미국 내 개최</div>
+  </div>
+  <div id="qf-content">
+    <div class="loading"><div class="loading-spinner"></div>불러오는 중...</div>
+  </div>
+</div>
+
+<!-- ===== SF ===== -->
+<div id="section-sf" class="section">
+  <div class="stage-header">
+    <div class="stage-title">4강 세미파이널</div>
+    <div class="stage-desc">7월 14일 – 7월 15일</div>
+  </div>
+  <div id="sf-content">
+    <div class="loading"><div class="loading-spinner"></div>불러오는 중...</div>
+  </div>
+</div>
+
+<!-- ===== FINAL ===== -->
+<div id="section-final" class="section">
+  <div class="stage-header">
+    <div class="stage-title">결승</div>
+    <div class="stage-desc">2026년 7월 19일 일요일 · MetLife Stadium, 뉴저지 · 새벽 4시 KST<br>하프타임 퍼포먼스: Shakira · Madonna · BTS</div>
+  </div>
+  <div id="final-content">
+    <div class="loading"><div class="loading-spinner"></div>불러오는 중...</div>
+  </div>
+  <div style="margin-top:32px; padding:20px; background:var(--surface2); border:1px solid var(--border);">
+    <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--accent); margin-bottom:10px;">결승 하이라이트</div>
+    <div style="font-size:13px; color:var(--text-muted); line-height:1.9;">
+      🎤 하프타임 공연 — Shakira · Madonna · BTS (약 11분)<br>
+      🏟️ MetLife Stadium — 수용 인원 82,500석<br>
+      🌐 FIFA 역사상 처음으로 하프타임 쇼 도입<br>
+      📍 뉴욕 타임스스퀘어 대형 스크린 생중계 (7/18–19)
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const API_TOKEN = '0ce8966e09174cf7ad2dd7c854592d04';
+const BASE = 'https://api.football-data.org/v4';
+const HEADERS = { 'X-Auth-Token': API_TOKEN };
+
+// 국기 이모지 매핑
+const FLAGS = {
+  'Mexico': '🇲🇽', 'Korea Republic': '🇰🇷', 'Czechia': '🇨🇿', 'South Africa': '🇿🇦',
+  'Canada': '🇨🇦', 'Switzerland': '🇨🇭', 'Bosnia and Herzegovina': '🇧🇦', 'Qatar': '🇶🇦',
+  'Brazil': '🇧🇷', 'Morocco': '🇲🇦', 'Scotland': '🏴󠁧󠁢󠁳󠁣󠁴󠁿', 'Haiti': '🇭🇹',
+  'USA': '🇺🇸', 'United States': '🇺🇸', 'Australia': '🇦🇺', 'Paraguay': '🇵🇾', 'Türkiye': '🇹🇷', 'Turkey': '🇹🇷',
+  'Germany': '🇩🇪', "Côte d'Ivoire": '🇨🇮', 'Ivory Coast': '🇨🇮', 'Ecuador': '🇪🇨', 'Curaçao': '🇨🇼',
+  'Netherlands': '🇳🇱', 'Japan': '🇯🇵', 'Sweden': '🇸🇪', 'Tunisia': '🇹🇳',
+  'Egypt': '🇪🇬', 'IR Iran': '🇮🇷', 'Iran': '🇮🇷', 'Belgium': '🇧🇪', 'New Zealand': '🇳🇿',
+  'Spain': '🇪🇸', 'Uruguay': '🇺🇾', 'Cape Verde': '🇨🇻', 'Saudi Arabia': '🇸🇦',
+  'France': '🇫🇷', 'Norway': '🇳🇴', 'Senegal': '🇸🇳', 'Iraq': '🇮🇶',
+  'Argentina': '🇦🇷', 'Austria': '🇦🇹', 'Algeria': '🇩🇿', 'Jordan': '🇯🇴',
+  'Colombia': '🇨🇴', 'Portugal': '🇵🇹', 'DR Congo': '🇨🇩', 'Congo DR': '🇨🇩', 'Uzbekistan': '🇺🇿',
+  'England': '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Ghana': '🇬🇭', 'Croatia': '🇭🇷', 'Panama': '🇵🇦',
+};
+
+function flag(name) {
+  if (!name) return '🏴';
+  for (const [k, v] of Object.entries(FLAGS)) {
+    if (name.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(name.toLowerCase())) return v;
+  }
+  return '🏴';
+}
+
+function isKorea(name) {
+  if (!name) return false;
+  return name.toLowerCase().includes('korea') || name.toLowerCase().includes('한국');
+}
+
+// 한국시간 변환
+function toKST(utcStr) {
+  if (!utcStr) return '';
+  try {
+    const d = new Date(utcStr);
+    return d.toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      month: 'numeric', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+      hour12: false
+    }) + ' KST';
+  } catch(e) { return utcStr; }
+}
+
+function kstTime(utcStr) {
+  if (!utcStr) return '';
+  try {
+    const d = new Date(utcStr);
+    return d.toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      hour: '2-digit', minute: '2-digit',
+      hour12: false
+    });
+  } catch(e) { return ''; }
+}
+
+function kstDate(utcStr) {
+  if (!utcStr) return '';
+  try {
+    const d = new Date(utcStr);
+    return d.toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      month: 'long', day: 'numeric', weekday: 'short'
+    });
+  } catch(e) { return utcStr; }
+}
+
+function isToday(utcStr) {
+  if (!utcStr) return false;
+  const d = new Date(utcStr);
+  const now = new Date();
+  // KST offset +9
+  const kstNow = new Date(now.getTime() + 9*3600000);
+  const kstD = new Date(d.getTime() + 9*3600000);
+  return kstNow.toISOString().slice(0,10) === kstD.toISOString().slice(0,10);
+}
+
+function scoreText(m) {
+  if (!m.score) return ['—', '—'];
+  const ft = m.score.fullTime;
+  if (ft && ft.home !== null && ft.away !== null) return [ft.home, ft.away];
+  const ht = m.score.halfTime;
+  if (ht && ht.home !== null) return [ht.home, ht.away];
+  return ['—', '—'];
+}
+
+function resultClass(m) {
+  if (!m.score || m.status === 'SCHEDULED' || m.status === 'TIMED') return 'result-upcoming';
+  const [h, a] = scoreText(m);
+  if (h === '—') return 'result-upcoming';
+  if (h === a) return 'result-draw';
+  return 'result-win';
+}
+
+// ============================================================
+// RENDER STANDINGS
+// ============================================================
+function renderStandings(data) {
+  const groups = {};
+  for (const sg of data.standings) {
+    const grp = sg.group ? sg.group.replace('GROUP_', '') : sg.stage;
+    if (!groups[grp]) groups[grp] = sg.table;
+  }
+
+  const sortedGroups = Object.keys(groups).sort();
+  let html = '<div class="standings-grid">';
+
+  for (const grp of sortedGroups) {
+    const table = groups[grp];
+    html += `
+      <div class="standings-card">
+        <div class="standings-card-header">
+          <div class="group-letter">${grp}</div>
+          <div class="group-label">그룹 ${grp}</div>
+        </div>
+        <table class="standings-table">
+          <thead><tr>
+            <th class="team-col">팀</th>
+            <th>경기</th><th>승</th><th>무</th><th>패</th><th>GD</th><th>승점</th>
+          </tr></thead>
+          <tbody>
+    `;
+
+    table.forEach((row, i) => {
+      const name = row.team.name;
+      const advance = i < 2; // top 2 advance guaranteed
+      const koreaRow = isKorea(name);
+      const advanceBorder = i === 1 ? 'advance-border' : '';
+      const koreaClass = koreaRow ? 'korea-row' : '';
+      const rankClass = advance ? 'qualify' : '';
+      const gd = (row.goalsFor - row.goalsAgainst);
+      const gdStr = gd > 0 ? '+' + gd : gd;
+
+      html += `
+        <tr class="${advanceBorder} ${koreaClass}">
+          <td class="team-cell">
+            <div class="team-cell-inner">
+              <span class="st-rank ${rankClass}">${row.position}</span>
+              <span>${flag(name)}</span>
+              <span class="st-team-name">${koreaRow ? '🇰🇷 대한민국' : name}</span>
+            </div>
+          </td>
+          <td>${row.playedGames}</td>
+          <td>${row.won}</td>
+          <td>${row.draw}</td>
+          <td>${row.lost}</td>
+          <td>${gdStr}</td>
+          <td class="st-pts">${row.points}</td>
+        </tr>
+      `;
+    });
+
+    html += '</tbody></table></div>';
+  }
+
+  html += '</div>';
+  document.getElementById('standings-content').innerHTML = html;
+}
+
+// ============================================================
+// RENDER MATCHES
+// ============================================================
+function renderMatches(matches, containerId, stageFilter) {
+  // Filter by stage if needed
+  let filtered = matches;
+  if (stageFilter) {
+    filtered = matches.filter(m => {
+      const s = (m.stage || '').toUpperCase();
+      return s.includes(stageFilter.toUpperCase());
+    });
+  }
+
+  if (filtered.length === 0) {
+    document.getElementById(containerId).innerHTML =
+      '<div style="padding:40px;text-align:center;color:var(--text-muted);font-size:13px;">경기 데이터가 없습니다</div>';
+    return;
+  }
+
+  // Group by date
+  const byDate = {};
+  for (const m of filtered) {
+    const dateKey = m.utcDate ? m.utcDate.slice(0, 10) : 'unknown';
+    if (!byDate[dateKey]) byDate[dateKey] = [];
+    byDate[dateKey].push(m);
+  }
+
+  let html = '';
+  for (const dateKey of Object.keys(byDate).sort()) {
+    const dayMatches = byDate[dateKey];
+    const firstMatch = dayMatches[0];
+    const dateLabel = kstDate(firstMatch.utcDate);
+    const todayClass = isToday(firstMatch.utcDate) ? 'today' : '';
+    const stage = (firstMatch.stage || '').replace(/_/g, ' ');
+
+    html += `
+      <div class="day-block">
+        <div class="day-header">
+          <span class="day-date">${dateLabel}</span>
+          <span class="day-label">${stage}</span>
+          ${isToday(firstMatch.utcDate) ? '<span class="today-badge">오늘</span>' : ''}
+        </div>
+    `;
+
+    for (const m of dayMatches) {
+      const home = m.homeTeam?.name || '미정';
+      const away = m.awayTeam?.name || '미정';
+      const grp = m.group ? m.group.replace('GROUP_', '') : '';
+      const [hs, as] = scoreText(m);
+      const rc = resultClass(m);
+      const koreaMatch = isKorea(home) || isKorea(away);
+      const todayMatch = isToday(m.utcDate) ? 'today-match' : '';
+      const venue = m.venue || '';
+
+      html += `
+        <div class="match ${rc} ${koreaMatch ? 'korea-match' : ''} ${todayMatch}">
+          <div class="group-badge">${grp}</div>
+          <div class="team home">
+            <span class="team-name">${isKorea(home) ? '대한민국' : home}</span>
+            <span class="flag">${flag(home)}</span>
+          </div>
+          <div class="score-block">
+            <span class="score">${hs}</span>
+            <span class="score-sep">:</span>
+            <span class="score">${as}</span>
+          </div>
+          <div class="team away">
+            <span class="flag">${flag(away)}</span>
+            <span class="team-name">${isKorea(away) ? '대한민국' : away}</span>
+          </div>
+          <div class="match-meta">
+            <div class="match-time">${m.status === 'FINISHED' ? '종료' : kstTime(m.utcDate) + ' KST'}</div>
+            <div class="venue-name">${venue}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    html += '</div>';
+  }
+
+  document.getElementById(containerId).innerHTML = html;
+}
+
+// ============================================================
+// FETCH & INIT
+// ============================================================
+async function fetchAll() {
+  try {
+    // Parallel fetch
+    const [standingsRes, matchesRes] = await Promise.all([
+      fetch(`${BASE}/competitions/WC/standings`, { headers: HEADERS }),
+      fetch(`${BASE}/competitions/WC/matches`, { headers: HEADERS }),
+    ]);
+
+    if (!standingsRes.ok) throw new Error(`순위 API 오류: ${standingsRes.status}`);
+    if (!matchesRes.ok) throw new Error(`경기 API 오류: ${matchesRes.status}`);
+
+    const standingsData = await standingsRes.json();
+    const matchesData = await matchesRes.json();
+    const matches = matchesData.matches || [];
+
+    // Render standings
+    renderStandings(standingsData);
+
+    // Render group stage
+    renderMatches(matches, 'matches-content', 'GROUP');
+
+    // Render knockout rounds
+    renderMatches(matches, 'r32-content', 'ROUND_OF_32');
+    renderMatches(matches, 'r16-content', 'LAST_16');
+    renderMatches(matches, 'qf-content', 'QUARTER');
+    renderMatches(matches, 'sf-content', 'SEMI');
+    renderMatches(matches, 'final-content', 'FINAL');
+
+    // Update timestamp
+    const now = new Date().toLocaleString('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+      hour12: false
+    });
+    document.getElementById('update-time').textContent = `마지막 업데이트: ${now} KST`;
+
+  } catch (err) {
+    console.error(err);
+    const errHTML = `<div class="error-msg">⚠️ 데이터를 불러올 수 없습니다.<br><small>${err.message}</small><br><br><button onclick="fetchAll()" style="margin-top:10px;padding:8px 16px;background:var(--accent);color:#000;border:none;cursor:pointer;font-size:12px;">다시 시도</button></div>`;
+    ['standings-content', 'matches-content', 'r32-content', 'r16-content', 'qf-content', 'sf-content', 'final-content']
+      .forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = errHTML; });
+    document.getElementById('update-time').textContent = '업데이트 실패 — 재시도해 주세요';
+  }
+}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('visible');
+  if (btn) btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Init
+fetchAll();
+// Auto-refresh every 5 minutes
+setInterval(fetchAll, 5 * 60 * 1000);
+</script>
+
+</body>
+</html>
